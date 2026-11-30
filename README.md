@@ -86,4 +86,47 @@ Os guias vêm de duas fontes, nesta ordem:
 
 ### Registrar uma solução
 
-Quando um erro aparece como "Ainda não existe um
+Quando um erro aparece como "Ainda não existe um guia", você pode ensinar a ferramenta:
+
+```powershell
+python examples\registrar.py
+```
+
+Escolha o erro pelo número da lista ou pelo código, responda as cinco perguntas e revise o guia antes de salvar. Digite `-` em qualquer pergunta para desistir sem salvar. Só registre um guia quando souber a solução de verdade: o seu guia tem prioridade sobre os do catálogo.
+
+Outros scripts em `examples/`:
+
+| Script | O que faz |
+|---|---|
+| `exportar.py` | Atualiza a pasta `contexto/` |
+| `remover_guia.py TEXTO` | Remove os guias dos erros cuja mensagem começa com o texto |
+| `analisar.py PASTA MÓDULO` | Roda um módulo só, sem o relatório completo |
+
+Esses scripts usam o `knowledge.db` da pasta onde são executados, então rode-os da mesma pasta onde você roda o `qa`.
+
+## Segurança e limites
+
+- **Segredos não são guardados.** Quando o bandit ou a análise do Dockerfile encontra uma senha, a memória e o relatório guardam só o nome da variável, nunca o valor.
+- **O teste de carga só roda em endereços locais** (`127.0.0.1`, `localhost`), a menos que você passe `--autorizo-carga`. Use essa opção apenas em sites seus ou com permissão: teste de carga em site de terceiros pode derrubá-lo e ser tratado como ataque. Há tetos fixos de 50 usuários simultâneos e 1000 requisições.
+- O `pip-audit` precisa de internet. Ele só verifica projetos que têm um `requirements.txt`.
+- O `knowledge.db` e a pasta `contexto/` ficam fora do Git de propósito (veja o `.gitignore`).
+
+## Limitações
+
+- Teste mostra que há problemas, mas nunca prova que não há. "Nenhum problema encontrado" quer dizer que nada foi achado pelas verificações que existem aqui.
+- O `backend` roda os testes que o projeto já tem. Se o projeto não tem testes, isso é reportado como problema.
+- O `frontend` faz verificações básicas de página. Ele não conhece as regras do seu negócio, nem testa fluxos como "fazer login e comprar".
+- A análise de Dockerfile cobre cinco regras comuns, e não substitui ferramentas completas como o hadolint.
+- Os guias do catálogo cobrem os erros mais comuns. Erros fora dele aparecem sem guia até alguém registrar um.
+
+## Desenvolvimento
+
+Instale as dependências de desenvolvimento e rode os testes:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+pytest          # roda os testes
+ruff check .    # confere o estilo do código
+```
+
+O GitHub Actions roda os dois a cada envio de código.
