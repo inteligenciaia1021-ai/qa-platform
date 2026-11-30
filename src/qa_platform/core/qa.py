@@ -1,3 +1,4 @@
+import functools
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -11,6 +12,7 @@ from qa_platform.modules.base import Falha
 from qa_platform.modules.code_quality import CodeQuality
 from qa_platform.modules.deploy import Deploy
 from qa_platform.modules.frontend import Frontend
+from qa_platform.modules.performance import Performance, eh_local
 from qa_platform.modules.seguranca import Seguranca
 
 MODULOS = {
@@ -19,6 +21,7 @@ MODULOS = {
     "frontend": Frontend,
     "security": Seguranca,
     "deploy": Deploy,
+    "performance": Performance,
 }
 
 _IGNORAR = {".venv", "node_modules", ".git", "__pycache__"}
@@ -51,19 +54,21 @@ def _eh_dockerfile(nome: str) -> bool:
 # Cada função devolve (alvos, motivo_se_pulado).
 
 
-def _alvos_python(projeto: Path, _url: str | None) -> tuple[list[str], str]:
+def _alvos_python(projeto: Path, _url: str | None, _autorizado: bool) -> tuple[list[str], str]:
     if _existe(projeto, _eh_python):
         return [str(projeto)], ""
     return [], "nenhum arquivo Python no projeto"
 
 
-def _alvos_seguranca(projeto: Path, _url: str | None) -> tuple[list[str], str]:
+def _alvos_seguranca(
+    projeto: Path, _url: str | None, _autorizado: bool
+) -> tuple[list[str], str]:
     if (projeto / "requirements.txt").is_file() or _existe(projeto, _eh_python):
         return [str(projeto)], ""
     return [], "nenhum arquivo Python nem requirements.txt"
 
 
-def _alvos_frontend(projeto: Path, url: str | None) -> tuple[list[str], str]:
+def _alvos_frontend(projeto: Path, url: str | None, _autorizado: bool) -> tuple[list[str], str]:
     if url:
         return [url], ""
     if (projeto / "index.html").is_file():
@@ -71,7 +76,7 @@ def _alvos_frontend(projeto: Path, url: str | None) -> tuple[list[str], str]:
     return [], "sem index.html na pasta e sem endereço (use --url)"
 
 
-def _alvos_deploy(projeto: Path, url: str | None) -> tuple[list[str], str]:
+def _alvos_deploy(projeto: Path, url: str | None, _autorizado: bool) -> tuple[list[str], str]:
     alvos = [url] if url else []
     if _existe(projeto, _eh_dockerfile):
         alvos.append(str(projeto))
@@ -80,12 +85,23 @@ def _alvos_deploy(projeto: Path, url: str | None) -> tuple[list[str], str]:
     return [], "sem Dockerfile e sem endereço (use --url)"
 
 
+def _alvos_performance(
+    _projeto: Path, url: str | None, autorizado: bool
+) -> tuple[list[str], str]:
+    if not url:
+        return [], "sem endereço (use --url)"
+    if not autorizado and not eh_local(url):
+        return [], "endereço externo: o teste de carga só roda com --autorizo-carga"
+    return [url], ""
+
+
 ALVOS = {
     "code_quality": _alvos_python,
     "backend": _alvos_python,
     "frontend": _alvos_frontend,
     "security": _alvos_seguranca,
     "deploy": _alvos_deploy,
+    "performance": _alvos_performance,
 }
 
 
@@ -105,16 +121,20 @@ def executar_tudo(
     url: str | None = None,
     modulos: list[str] | None = None,
     fabricas: dict[str, Callable] | None = None,
+    autorizar_carga: bool = False,
 ) -> list[ResultadoModulo]:
     fabricas = fabricas or MODULOS
     base = Path(projeto)
     resultados = []
     for nome in modulos or list(fabricas):
-        alvos, motivo = ALVOS[nome](base, url)
+        alvos, motivo = ALVOS[nome](base, url, autorizar_carga)
         if not alvos:
             resultados.append(ResultadoModulo(nome, "pulado", motivo))
             continue
-        resultados.append(_rodar_modulo(store, nome, fabricas[nome], alvos))
+        fabrica = fabricas[nome]
+        if nome == "performance":
+            fabrica = functools.partial(fabrica, autorizado=autorizar_carga)
+        resultados.append(_rodar_modulo(store, nome, fabrica, alvos))
     return resultados
 
 

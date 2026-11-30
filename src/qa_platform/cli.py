@@ -13,7 +13,12 @@ def _argumentos(argv: list[str] | None) -> argparse.Namespace:
         description="Roda os módulos de qualidade em um projeto e registra os erros na memória.",
     )
     parser.add_argument("projeto", nargs="?", default=".", help="pasta do projeto (padrão: pasta atual)")
-    parser.add_argument("--url", help="endereço de um site no ar (liga o frontend e o deploy para ele)")
+    parser.add_argument("--url", help="endereço de um site no ar (liga frontend, deploy e performance)")
+    parser.add_argument(
+        "--autorizo-carga",
+        action="store_true",
+        help="permite o teste de carga em endereço externo (use só em sites seus ou com permissão)",
+    )
     parser.add_argument(
         "--modulos",
         help=f"módulos separados por vírgula (padrão: todos). Opções: {', '.join(MODULOS)}",
@@ -40,7 +45,9 @@ def main(argv: list[str] | None = None) -> int:
 
     store = Store(args.banco)
     try:
-        resultados = executar_tudo(store, args.projeto, args.url, nomes)
+        resultados = executar_tudo(
+            store, args.projeto, args.url, nomes, autorizar_carga=args.autorizo_carga
+        )
         print(formatar_resumo(resultados))
         total = exportar(store, args.contexto)
         print(f"\nContexto atualizado: {total} erros registrados. Abra {args.contexto}/INDEX.md")
