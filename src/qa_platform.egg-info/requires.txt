@@ -1,0 +1,6 @@
+pytest
+ruff
+playwright
+bandit
+pip-audit
+packaging
