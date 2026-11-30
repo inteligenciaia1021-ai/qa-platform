@@ -90,7 +90,13 @@ class Frontend:
                 mensagens.append(texto)
 
         with sync_playwright() as p:
-            navegador = p.chromium.launch()
+            try:
+                navegador = p.chromium.launch()
+            except PlaywrightError as erro:
+                raise RuntimeError(
+                    "Não foi possível abrir o navegador de teste. "
+                    "Rode: playwright install chromium"
+                ) from erro
             try:
                 pagina = navegador.new_page()
                 pagina.on("pageerror", lambda erro: anotar(f"Erro de JavaScript na página: {erro}"))
