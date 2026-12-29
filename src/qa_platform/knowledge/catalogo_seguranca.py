@@ -218,6 +218,7 @@ CATALOGO_SEGURANCA = {
     "B104": _BIND,
     "B110": _EXCEPT_PASS, "B112": _EXCEPT_PASS,
     "B113": _TIMEOUT,
+    "B405": _XML, "B314": _XML,
     "B201": _DEBUG,
 }
 
@@ -262,4 +263,3 @@ def buscar_no_catalogo_seguranca(mensagem: str) -> dict | None:
     achado = _CODIGO.match(mensagem)
     playbook = CATALOGO_SEGURANCA.get(achado.group(1)) if achado else None
     return dict(playbook) if playbook else None
-CATALOGO_SEGURANCA.update({"B405": _XML, "B314": _XML})

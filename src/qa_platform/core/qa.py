@@ -1,9 +1,10 @@
 import functools
 import os
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from qa_platform.core.caminhos import para_relativo
 from qa_platform.core.diagnostico import Diagnostico
 from qa_platform.core.executor import executar
 from qa_platform.knowledge.store import Store
@@ -105,11 +106,15 @@ ALVOS = {
 }
 
 
-def _rodar_modulo(store: Store, nome: str, fabrica: Callable, alvos: list[str]) -> ResultadoModulo:
+def _rodar_modulo(
+    store: Store, nome: str, fabrica: Callable, alvos: list[str], base: str
+) -> ResultadoModulo:
     achados: list[tuple[Falha, Diagnostico]] = []
     try:
         for alvo in alvos:
-            achados += executar(store, fabrica(), alvo)
+            for falha, diagnostico in executar(store, fabrica(), alvo):
+                arquivo = para_relativo(falha.arquivo, base)
+                achados.append((replace(falha, arquivo=arquivo), diagnostico))
     except (RuntimeError, OSError, ValueError) as erro:
         return ResultadoModulo(nome, "erro", str(erro), achados)
     return ResultadoModulo(nome, "falhas" if achados else "ok", "", achados)
@@ -134,7 +139,7 @@ def executar_tudo(
         fabrica = fabricas[nome]
         if nome == "performance":
             fabrica = functools.partial(fabrica, autorizado=autorizar_carga)
-        resultados.append(_rodar_modulo(store, nome, fabrica, alvos))
+        resultados.append(_rodar_modulo(store, nome, fabrica, alvos, projeto))
     return resultados
 
 
