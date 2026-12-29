@@ -15,6 +15,7 @@ dependencies = [
     "bandit",
     "pip-audit",
     "packaging",
+    "defusedxml",
 ]
 
 [project.scripts]

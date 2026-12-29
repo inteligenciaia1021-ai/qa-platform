@@ -186,6 +186,24 @@ _DEBUG = {
     "se_nao_funcionou": "Confira se não há outro app.run(debug=True) em outro arquivo.",
 }
 
+_XML = {
+    "o_que_aconteceu": "O código lê um arquivo XML com uma ferramenta que não se protege "
+    "de arquivos malformados de propósito.",
+    "por_que": "Um XML feito por alguém mal-intencionado pode esgotar a memória do "
+    "programa ou ler arquivos do computador. O risco só existe se o XML vier de fora "
+    "(de um usuário, de um site ou de um arquivo baixado).",
+    "como_resolver": "1. Instale a biblioteca segura: pip install defusedxml\n"
+    "2. No lugar de 'from xml.etree import ElementTree', use "
+    "'from defusedxml import ElementTree'.\n"
+    "3. As funções (parse, fromstring) têm os mesmos nomes.\n"
+    "4. Se o XML é sempre criado pelo seu próprio programa, o risco é baixo, mas a "
+    "troca é simples e vale a pena.",
+    "como_confirmar": "Rode a análise de novo. O aviso deve sumir e o programa deve "
+    "continuar lendo o XML normalmente.",
+    "se_nao_funcionou": "Se precisa de tipos do ElementTree só para anotações, pode "
+    "mantê-los e usar o defusedxml para a leitura.",
+}
+
 CATALOGO_SEGURANCA = {
     "B105": _SENHA, "B106": _SENHA, "B107": _SENHA,
     "B102": _EVAL, "B307": _EVAL,
@@ -244,3 +262,4 @@ def buscar_no_catalogo_seguranca(mensagem: str) -> dict | None:
     achado = _CODIGO.match(mensagem)
     playbook = CATALOGO_SEGURANCA.get(achado.group(1)) if achado else None
     return dict(playbook) if playbook else None
+CATALOGO_SEGURANCA.update({"B405": _XML, "B314": _XML})

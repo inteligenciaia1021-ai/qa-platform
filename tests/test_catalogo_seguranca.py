@@ -37,3 +37,10 @@ def test_dependencia_vulneravel_traz_o_nome_do_pacote():
 def test_mensagem_desconhecida_nao_tem_playbook():
     assert buscar_no_catalogo_seguranca("Outra coisa qualquer") is None
     assert buscar_no_catalogo_seguranca("B999: algo novo") is None
+
+
+def test_regras_de_xml_tem_guia():
+    for codigo in ("B405", "B314"):
+        achado = buscar_no_catalogo_seguranca(f"{codigo}: algo sobre XML [gravidade LOW]")
+        assert achado is not None
+        assert "defusedxml" in achado["como_resolver"]

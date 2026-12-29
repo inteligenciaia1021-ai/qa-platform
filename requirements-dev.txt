@@ -3,4 +3,5 @@ ruff
 playwright
 bandit
 pip-audit
+defusedxml
 

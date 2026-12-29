@@ -1,5 +1,5 @@
 import json
-import subprocess
+import subprocess  # nosec B404 - comandos fixos, sem texto de fora
 import sys
 
 from qa_platform.modules.base import Falha
@@ -9,7 +9,7 @@ class CodeQuality:
     nome = "code_quality"
 
     def rodar(self, caminho: str) -> list[Falha]:
-        resultado = subprocess.run(
+        resultado = subprocess.run(  # nosec B603 - comando fixo
             [
                 sys.executable, "-m", "ruff", "check",
                 "--output-format", "json", "--no-cache", caminho,

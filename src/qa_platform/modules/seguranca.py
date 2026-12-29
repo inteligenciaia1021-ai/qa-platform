@@ -1,5 +1,5 @@
 import json
-import subprocess
+import subprocess  # nosec B404 - comandos fixos, sem texto de fora
 import sys
 from pathlib import Path
 
@@ -63,7 +63,7 @@ def _ler_pip_audit(texto: str, arquivo: str) -> list[Falha]:
 
 
 def _rodar_bandit(caminho: str) -> list[Falha]:
-    resultado = subprocess.run(
+    resultado = subprocess.run(  # nosec B603 - comando fixo
         [
             sys.executable, "-m", "bandit", "-r", caminho,
             "-f", "json", "-q", "-s", "B101", "-x", _EXCLUIR,
@@ -85,7 +85,7 @@ def _rodar_pip_audit(caminho: str) -> list[Falha]:
     requisitos = Path(caminho) / "requirements.txt"
     if not requisitos.is_file():
         return []
-    resultado = subprocess.run(
+    resultado = subprocess.run(  # nosec B603 - comando fixo
         [
             sys.executable, "-m", "pip_audit", "-r", str(requisitos),
             "-f", "json", "--progress-spinner", "off",
