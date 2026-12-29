@@ -9,6 +9,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
+      - run: pip install -e .
       - run: playwright install --with-deps chromium
       - run: ruff check .
       - run: pytest
+      - run: qa . --modulos code_quality,security
