@@ -9,8 +9,11 @@ MENSAGENS = [{"role": "user", "content": "oi"}]
 
 
 class _Resposta:
-    def __init__(self, dados):
-        self._bytes = json.dumps(dados).encode("utf-8")
+    def __init__(self, dados=None, bruto=None):
+        self._bytes = bruto if bruto is not None else json.dumps(dados).encode("utf-8")
+        self.status = 200
+        self.url = ia.ENDERECO
+        self.headers = {"Content-Type": "application/json"}
 
     def read(self):
         return self._bytes
@@ -142,3 +145,25 @@ def test_main_com_sucesso(monkeypatch, capsys):
     saida = capsys.readouterr().out
     assert "Resposta da IA: OK" in saida
     assert ia.MODELO_PADRAO in saida
+
+
+def test_resposta_que_nao_e_json_mostra_o_que_veio(monkeypatch):
+    _simular(monkeypatch, _Resposta(bruto=b"<html>Pagina de erro</html>"))
+    with pytest.raises(ia.IAIndisponivelError) as erro:
+        ia.perguntar(MENSAGENS)
+    mensagem = str(erro.value)
+    assert "HTTP 200" in mensagem
+    assert "Pagina de erro" in mensagem
+
+
+def test_resposta_com_bytes_invalidos(monkeypatch):
+    _simular(monkeypatch, _Resposta(bruto=b"\xff\xfe"))
+    with pytest.raises(ia.IAIndisponivelError, match="formato que não consegui ler"):
+        ia.perguntar(MENSAGENS)
+
+
+def test_trecho_da_resposta_nao_vaza_o_token(monkeypatch):
+    _simular(monkeypatch, _Resposta(bruto=b"erro com token-secreto no meio"))
+    with pytest.raises(ia.IAIndisponivelError) as erro:
+        ia.perguntar(MENSAGENS)
+    assert "token-secreto" not in str(erro.value)

@@ -8,6 +8,7 @@ import urllib.request
 ENDERECO = "https://models.github.ai/inference/chat/completions"
 MODELO_PADRAO = "openai/gpt-4.1"
 TIMEOUT = 120
+TRECHO_MAXIMO = 300
 
 
 class IAIndisponivelError(RuntimeError):
@@ -41,6 +42,14 @@ def _erro_http(erro: urllib.error.HTTPError, modelo: str) -> IAIndisponivelError
     return IAIndisponivelError(f"A IA respondeu com erro (HTTP {codigo}).")
 
 
+def _detalhes(resposta) -> str:
+    status = getattr(resposta, "status", "?")
+    cabecalhos = getattr(resposta, "headers", None)
+    tipo = cabecalhos.get("Content-Type", "?") if cabecalhos else "?"
+    endereco = getattr(resposta, "url", "?")
+    return f"HTTP {status}, tipo {tipo}, endereço final {endereco}"
+
+
 def perguntar(
     mensagens: list[dict],
     modelo: str | None = None,
@@ -71,13 +80,21 @@ def perguntar(
     )
     try:
         with urllib.request.urlopen(pedido, timeout=timeout) as resposta:  # nosec B310 - endereço https
-            dados = json.loads(resposta.read().decode("utf-8"))
+            bruto = resposta.read()
+            detalhes = _detalhes(resposta)
     except urllib.error.HTTPError as erro:
         raise _erro_http(erro, nome) from erro
     except (urllib.error.URLError, OSError) as erro:
         raise IAIndisponivelError(f"Não consegui falar com a IA: {erro}") from erro
+    try:
+        dados = json.loads(bruto.decode("utf-8"))
     except ValueError as erro:
-        raise IAIndisponivelError("A IA respondeu num formato que não consegui ler.") from erro
+        trecho = " ".join(bruto.decode("utf-8", errors="replace").split())[:TRECHO_MAXIMO]
+        trecho = trecho.replace(credencial, "***")
+        raise IAIndisponivelError(
+            f"A IA respondeu num formato que não consegui ler ({detalhes}). "
+            f"Início da resposta: {trecho!r}"
+        ) from erro
     try:
         texto = dados["choices"][0]["message"]["content"].strip()
     except (KeyError, IndexError, TypeError, AttributeError) as erro:
