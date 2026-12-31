@@ -109,6 +109,22 @@ qa examples\site_pedido --modulos flows
 
 Cada fluxo roda numa página nova. Se um passo falha, o fluxo para e o problema aparece no relatório com o arquivo e a linha do passo. Os valores digitados nunca aparecem no relatório, mas os arquivos `.fluxo` são arquivos comuns do projeto: **não coloque senhas reais neles**.
 
+### Gerar um rascunho de fluxo
+
+Para não precisar descobrir os seletores com o F12, o comando `qa-fluxo` abre a página, procura os campos e os botões e escreve um rascunho:
+
+```powershell
+qa-fluxo examples\site_pedido
+qa-fluxo ..\meu_site --pagina /cadastro --saida ..\meu_site\cadastro.fluxo
+```
+
+O alvo é a pasta do site (com `index.html`) ou um endereço (`http://...`). Sem `--saida`, o rascunho aparece na tela. Com `--saida`, ele é salvo no arquivo, que precisa terminar em `.fluxo` e não pode já existir.
+
+O rascunho é só um ponto de partida:
+- Ele preenche campos de texto, e-mail, número, telefone, data e hora com valores de exemplo (troque pelos que fazem sentido) e clica no primeiro botão.
+- Ele **não sabe o que deve acontecer depois**. Descomente a última linha (`esperar_texto`) e escreva o resultado esperado. Sem ela, o fluxo só confere que os elementos existem.
+- Campos de senha, caixas de seleção, listas de opções e elementos sem `id` nem `name` aparecem como `# AVISO`, com o motivo, e não são preenchidos.
+
 ## A memória de erros
 
 Cada erro encontrado é guardado no arquivo `knowledge.db`, com o número de vezes que aconteceu. Erros parecidos (que só mudam número de linha ou caminho de arquivo) são tratados como o mesmo erro.
@@ -156,6 +172,7 @@ Esses scripts usam o `knowledge.db` da pasta onde são executados, então rode-o
 - Os fluxos cobrem passos simples numa página só. Ainda não alcançam elementos dentro de quadros embutidos (iframes), nem conferem valores, e cada fluxo para no primeiro passo que falha.
 - A análise de Dockerfile cobre cinco regras comuns, e não substitui ferramentas completas como o hadolint.
 - Os guias do catálogo cobrem os erros mais comuns. Erros fora dele aparecem sem guia até alguém registrar um.
+- O `qa-fluxo` só enxerga a página como ela aparece ao abrir: campos que surgem depois de uma ação, ou que estão dentro de quadros embutidos (iframes), não entram no rascunho.
 
 ## Desenvolvimento
 
