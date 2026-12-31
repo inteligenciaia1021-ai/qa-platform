@@ -1,0 +1,6 @@
+# Fluxo de exemplo: fazer um pedido com e-mail válido
+fluxo Fazer um pedido
+abrir /
+preencher #email ana@exemplo.com
+clicar #comprar
+esperar_texto Pedido feito

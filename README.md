@@ -1,6 +1,6 @@
 # QA Platform
 
-Plataforma de qualidade de software feita em Python. Ela roda várias verificações em um projeto (código, testes, site, segurança, servidor e carga), junta tudo em **um relatório só** e guarda cada erro numa **memória**. Para cada erro, a ferramenta mostra um **guia de solução em linguagem simples**, que serve até para quem não programa.
+Plataforma de qualidade de software feita em Python. Ela roda várias verificações em um projeto (código, testes, site, fluxos de uso, segurança, servidor e carga), junta tudo em **um relatório só** e guarda cada erro numa **memória**. Para cada erro, a ferramenta mostra um **guia de solução em linguagem simples**, que serve até para quem não programa.
 
 ## O que ela verifica
 
@@ -9,6 +9,7 @@ Plataforma de qualidade de software feita em Python. Ela roda várias verificaç
 | `code_quality` | Procura problemas de estilo e erros simples no código Python | ruff |
 | `backend` | Roda os testes do projeto e registra cada teste que falha | pytest |
 | `frontend` | Abre a página num navegador e acha erros de JavaScript, arquivos que não carregam, página sem título e imagem sem texto alternativo | Playwright |
+| `flows` | Executa fluxos de uso escritos por você (abrir, preencher, clicar, conferir o resultado) | Playwright |
 | `security` | Procura senhas escritas no código, funções perigosas e bibliotecas com falhas conhecidas | bandit, pip-audit |
 | `deploy` | Confere se um servidor responde, se está lento, se o certificado HTTPS está válido, e analisa o Dockerfile | biblioteca padrão |
 | `performance` | Dispara várias visitas ao mesmo tempo e avisa se muitas falham ou ficam lentas | biblioteca padrão |
@@ -46,8 +47,8 @@ Opções:
 
 | Opção | Para que serve |
 |---|---|
-| `--url ENDEREÇO` | Testa um site que está no ar (liga frontend, deploy e performance) |
-| `--modulos a,b` | Roda só alguns módulos. Nomes: code_quality, backend, frontend, security, deploy, performance |
+| `--url ENDEREÇO` | Testa um site que está no ar (liga frontend, fluxos, deploy e performance) |
+| `--modulos a,b` | Roda só alguns módulos. Nomes: code_quality, backend, frontend, flows, security, deploy, performance |
 | `--autorizo-carga` | Permite o teste de carga em endereço externo (veja "Segurança e limites") |
 | `--banco ARQUIVO` | Arquivo da memória de erros (padrão: `knowledge.db`) |
 | `--contexto PASTA` | Pasta dos arquivos de contexto (padrão: `contexto`) |
@@ -62,6 +63,8 @@ qa ..\meu_projeto --url http://127.0.0.1:8000/
 
 Para ver a ajuda completa: `qa --help`.
 
+O relatório mostra os arquivos com o caminho relativo à pasta do projeto, por exemplo `src/app.py:12`.
+
 ### Códigos de saída
 
 | Código | Significado |
@@ -71,6 +74,40 @@ Para ver a ajuda completa: `qa --help`.
 | `2` | Algum módulo não rodou, ou nada foi verificado |
 
 No PowerShell, o código do último comando fica em `$LASTEXITCODE`.
+
+## Fluxos no navegador
+
+Um fluxo é um arquivo de texto com a extensão `.fluxo` que descreve o que uma pessoa faz no site, um passo por linha:
+
+```
+# Fazer um pedido com e-mail válido
+fluxo Fazer um pedido
+abrir /
+preencher #email ana@exemplo.com
+clicar #comprar
+esperar_texto Pedido feito
+```
+
+| Comando | O que faz |
+|---|---|
+| `fluxo NOME` | Dá um nome ao fluxo (opcional) |
+| `abrir /caminho` | Abre uma página do site. Só aceita caminhos do próprio site |
+| `preencher #seletor valor` | Digita o valor no campo |
+| `clicar #seletor` | Clica no elemento |
+| `esperar_texto texto` | Espera o texto aparecer na tela (maiúsculas não importam, acentos importam) |
+| `esperar_elemento #seletor` | Espera o elemento aparecer |
+
+Linhas que começam com `#` são comentários. O fluxo precisa começar com `abrir`.
+
+Para apontar um elemento, use o id (`id="comprar"` vira `#comprar`) ou a classe (`class="botao"` vira `.botao`). Para descobrir, abra a página no navegador, aperte F12 e use a seta de inspeção.
+
+O módulo roda quando a pasta do projeto tem arquivos `.fluxo` e há um site para testar: uma `index.html` na pasta ou um endereço dado com `--url`. Um exemplo pronto está em `examples/site_pedido`:
+
+```powershell
+qa examples\site_pedido --modulos flows
+```
+
+Cada fluxo roda numa página nova. Se um passo falha, o fluxo para e o problema aparece no relatório com o arquivo e a linha do passo. Os valores digitados nunca aparecem no relatório, mas os arquivos `.fluxo` são arquivos comuns do projeto: **não coloque senhas reais neles**.
 
 ## A memória de erros
 
@@ -115,7 +152,8 @@ Esses scripts usam o `knowledge.db` da pasta onde são executados, então rode-o
 
 - Teste mostra que há problemas, mas nunca prova que não há. "Nenhum problema encontrado" quer dizer que nada foi achado pelas verificações que existem aqui.
 - O `backend` roda os testes que o projeto já tem. Se o projeto não tem testes, isso é reportado como problema.
-- O `frontend` faz verificações básicas de página. Ele não conhece as regras do seu negócio, nem testa fluxos como "fazer login e comprar".
+- O `frontend` faz verificações básicas de página. Ele não conhece as regras do seu negócio.
+- Os fluxos cobrem passos simples numa página só. Ainda não alcançam elementos dentro de quadros embutidos (iframes), nem conferem valores, e cada fluxo para no primeiro passo que falha.
 - A análise de Dockerfile cobre cinco regras comuns, e não substitui ferramentas completas como o hadolint.
 - Os guias do catálogo cobrem os erros mais comuns. Erros fora dele aparecem sem guia até alguém registrar um.
 
@@ -129,4 +167,4 @@ pytest          # roda os testes
 ruff check .    # confere o estilo do código
 ```
 
-O GitHub Actions roda os dois a cada envio de código.
+O GitHub Actions roda os dois a cada envio de código, e depois a própria plataforma analisa o seu código (`qa . --modulos code_quality,security`).

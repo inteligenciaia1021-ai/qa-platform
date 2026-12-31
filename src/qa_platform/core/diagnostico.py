@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from qa_platform.knowledge.catalogo import buscar_no_catalogo
 from qa_platform.knowledge.catalogo_deploy import buscar_no_catalogo_deploy
+from qa_platform.knowledge.catalogo_fluxos import buscar_no_catalogo_fluxos
 from qa_platform.knowledge.catalogo_frontend import buscar_no_catalogo_frontend
 from qa_platform.knowledge.catalogo_performance import buscar_no_catalogo_performance
 from qa_platform.knowledge.catalogo_python import buscar_no_catalogo_python
@@ -26,6 +27,7 @@ def procurar_playbook(store: Store, fingerprint: str, mensagem: str) -> dict | N
         store.buscar_playbook(fingerprint)
         or buscar_no_catalogo(mensagem)
         or buscar_no_catalogo_performance(mensagem)
+        or buscar_no_catalogo_fluxos(mensagem)
         or buscar_no_catalogo_frontend(mensagem)
         or buscar_no_catalogo_seguranca(mensagem)
         or buscar_no_catalogo_deploy(mensagem)

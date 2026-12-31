@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Loja</title>
+</head>
+<body>
+  <h1>Loja</h1>
+  <input id="email" type="email" placeholder="seu e-mail">
+  <button id="comprar">Comprar</button>
+  <p id="mensagem"></p>
+  <script>
+    document.getElementById("comprar").addEventListener("click", function () {
+      var email = document.getElementById("email").value;
+      var mensagem = document.getElementById("mensagem");
+      if (email.indexOf("@") === -1) {
+        mensagem.textContent = "E-mail inválido";
+      } else {
+        mensagem.textContent = "Pedido feito para " + email;
+      }
+    });
+  </script>
+</body>
+</html>

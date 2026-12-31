@@ -12,6 +12,7 @@ from qa_platform.modules.backend import Backend
 from qa_platform.modules.base import Falha
 from qa_platform.modules.code_quality import CodeQuality
 from qa_platform.modules.deploy import Deploy
+from qa_platform.modules.fluxos import Fluxos
 from qa_platform.modules.frontend import Frontend
 from qa_platform.modules.performance import Performance, eh_local
 from qa_platform.modules.seguranca import Seguranca
@@ -20,6 +21,7 @@ MODULOS = {
     "code_quality": CodeQuality,
     "backend": Backend,
     "frontend": Frontend,
+    "flows": Fluxos,
     "security": Seguranca,
     "deploy": Deploy,
     "performance": Performance,
@@ -46,6 +48,10 @@ def _existe(projeto: Path, quer: Callable[[str], bool]) -> bool:
 
 def _eh_python(nome: str) -> bool:
     return nome.endswith(".py")
+
+
+def _eh_fluxo(nome: str) -> bool:
+    return nome.endswith(".fluxo")
 
 
 def _eh_dockerfile(nome: str) -> bool:
@@ -77,6 +83,16 @@ def _alvos_frontend(projeto: Path, url: str | None, _autorizado: bool) -> tuple[
     return [], "sem index.html na pasta e sem endereço (use --url)"
 
 
+def _alvos_flows(projeto: Path, url: str | None, _autorizado: bool) -> tuple[list[str], str]:
+    if not _existe(projeto, _eh_fluxo):
+        return [], "nenhum arquivo .fluxo no projeto"
+    if url:
+        return [url], ""
+    if (projeto / "index.html").is_file():
+        return [str(projeto)], ""
+    return [], "sem index.html na pasta e sem endereço (use --url)"
+
+
 def _alvos_deploy(projeto: Path, url: str | None, _autorizado: bool) -> tuple[list[str], str]:
     alvos = [url] if url else []
     if _existe(projeto, _eh_dockerfile):
@@ -100,6 +116,7 @@ ALVOS = {
     "code_quality": _alvos_python,
     "backend": _alvos_python,
     "frontend": _alvos_frontend,
+    "flows": _alvos_flows,
     "security": _alvos_seguranca,
     "deploy": _alvos_deploy,
     "performance": _alvos_performance,
@@ -139,6 +156,8 @@ def executar_tudo(
         fabrica = fabricas[nome]
         if nome == "performance":
             fabrica = functools.partial(fabrica, autorizado=autorizar_carga)
+        elif nome == "flows":
+            fabrica = functools.partial(fabrica, pasta=projeto)
         resultados.append(_rodar_modulo(store, nome, fabrica, alvos, projeto))
     return resultados
 
